@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investor Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #161b27;
+    --bg3: #1e2535;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8eaf0;
+    --text2: #8b92a8;
+    --text3: #5a6070;
+    --green: #22c97e;
+    --green-bg: rgba(34,201,126,0.1);
+    --red: #f05252;
+    --red-bg: rgba(240,82,82,0.1);
+    --amber: #f5a623;
+    --amber-bg: rgba(245,166,35,0.1);
+    --blue: #4a9eff;
+    --blue-bg: rgba(74,158,255,0.1);
+    --purple: #a78bfa;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  /* Header */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #4a9eff, #a78bfa);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 600; color: #fff;
+  }
+  .header h1 { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+  .header-sub { font-size: 12px; color: var(--text3); margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .market-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 20px; padding: 5px 12px; font-size: 12px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .as-of { font-size: 11px; color: var(--text3); }
+
+  /* Layout */
+  .main { padding: 24px 28px; max-width: 1200px; margin: 0 auto; }
+
+  /* Tabs */
+  .tab-row { display: flex; gap: 4px; margin-bottom: 22px; background: var(--bg2); border-radius: 10px; padding: 4px; width: fit-content; }
+  .tab {
+    font-size: 13px; padding: 7px 18px; border-radius: 7px;
+    border: none; cursor: pointer; color: var(--text2);
+    background: transparent; font-family: inherit; font-weight: 500;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--bg3); color: var(--text); border: 1px solid var(--border2); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+  }
+  .section-title {
+    font-size: 11px; font-weight: 600; color: var(--text3);
+    text-transform: uppercase; letter-spacing: .07em; margin-bottom: 14px;
+  }
+
+  /* Metric cards */
+  .metric-card {
+    background: var(--bg3); border-radius: var(--radius);
+    padding: 14px 16px; border: 1px solid var(--border);
+  }
+  .metric-label { font-size: 11px; color: var(--text3); margin-bottom: 5px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; }
+  .metric-value { font-size: 22px; font-weight: 600; color: var(--text); letter-spacing: -0.02em; font-family: 'DM Mono', monospace; }
+  .metric-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  /* Grids */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+
+  /* Pills */
+  .pill { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 600; }
+  .pill-green { background: var(--green-bg); color: var(--green); }
+  .pill-red { background: var(--red-bg); color: var(--red); }
+  .pill-amber { background: var(--amber-bg); color: var(--amber); }
+  .pill-blue { background: var(--blue-bg); color: var(--blue); }
+  .pill-purple { background: rgba(167,139,250,0.12); color: var(--purple); }
+
+  /* Row items */
+  .row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid var(--border);
+  }
+  .row:last-child { border-bottom: none; }
+  .row-label { font-size: 13px; color: var(--text); }
+  .row-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+  /* Heat cells */
+  .heatmap-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .heat-cell {
+    border-radius: 8px; padding: 12px 10px; text-align: center;
+    border: 1px solid transparent; transition: transform 0.1s;
+    cursor: default;
+  }
+  .heat-cell:hover { transform: scale(1.02); }
+  .heat-label { font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+  .heat-val { font-size: 13px; font-weight: 700; font-family: 'DM Mono', monospace; }
+
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+  .neutral { color: var(--text2); }
+
+  /* Yield row */
+  .yield-row {
+    display: flex; justify-content: space-between;
+    background: var(--bg3); border-radius: 8px; padding: 10px 14px;
+    margin-bottom: 14px; border: 1px solid var(--border);
+  }
+  .yield-item { text-align: center; }
+  .yield-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; }
+  .yield-val { font-size: 16px; font-weight: 600; color: var(--text); font-family: 'DM Mono', monospace; margin-top: 3px; }
+  .yield-change { font-size: 10px; margin-top: 2px; }
+
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+  canvas { display: block; }
+
+  /* Action button */
+  .action-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--blue-bg); color: var(--blue);
+    border: 1px solid rgba(74,158,255,0.2); border-radius: 8px;
+    padding: 8px 14px; font-size: 13px; font-weight: 500;
+    cursor: pointer; text-decoration: none; font-family: inherit;
+    transition: all 0.15s; margin-top: 12px;
+  }
+  .action-btn:hover { background: rgba(74,158,255,0.18); }
+
+  /* Footer */
+  .footer {
+    text-align: center; padding: 20px;
+    font-size: 11px; color: var(--text3);
+    border-top: 1px solid var(--border); margin-top: 32px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">IV</div>
+    <div>
+      <div class="header h1" style="font-size:15px;font-weight:600;color:#e8eaf0;">Investor Dashboard</div>
+      <div class="header-sub">Macro · Sectors · Earnings · Movers</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="market-pill"><div class="dot"></div><span style="color:#e8eaf0;font-weight:500;">S&amp;P 500</span><span style="color:#22c97e;font-weight:600;font-family:'DM Mono',monospace;">6,582</span><span style="color:#22c97e;font-size:11px;">+0.11%</span></div>
+    <div class="as-of">Last updated: Apr 6, 2026</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="tab-row">
+    <button class="tab active" onclick="sw('macro',this)">Macro</button>
+    <button class="tab" onclick="sw('sectors',this)">Sectors</button>
+    <button class="tab" onclick="sw('earnings',this)">Earnings</button>
+    <button class="tab" onclick="sw('movers',this)">Movers</button>
+  </div>
+
+  <!-- MACRO -->
+  <div id="tab-macro" class="panel active">
+    <div class="grid-4" style="margin-bottom:16px;">
+      <div class="metric-card">
+        <div class="metric-label">Fed funds rate</div>
+        <div class="metric-value">3.75%</div>
+        <div class="metric-sub">On hold · Target 3.50–3.75%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">CPI YoY</div>
+        <div class="metric-value up">2.4%</div>
+        <div class="metric-sub">Feb 2026 · Core 2.5%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Unemployment</div>
+        <div class="metric-value">4.3%</div>
+        <div class="metric-sub">Mar 2026 · +178K jobs</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">VIX</div>
+        <div class="metric-value up">23.87</div>
+        <div class="metric-sub">Elevated volatility</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="card">
+        <div class="section-title">Treasury yield curve</div>
+        <div class="yield-row">
+          <div class="yield-item">
+            <div class="yield-label">Fed Funds</div>
+            <div class="yield-val">3.63%</div>
+            <div class="yield-change neutral">target mid</div>
+          </div>
+          <div class="yield-item">
+            <div class="yield-label">2-Year</div>
+            <div class="yield-val">3.79%</div>
+            <div class="yield-change up">+52 spread</div>
+          </div>
+          <div class="yield-item">
+            <div class="yield-label">10-Year</div>
+            <div class="yield-val">4.31%</div>
+            <div class="yield-change neutral">normal curve</div>
+          </div>
+          <div class="yield-item">
+            <div class="yield-label">30-Year</div>
+            <div class="yield-val">4.88%</div>
+            <div class="yield-change neutral">long end</div>
+          </div>
+        </div>
+        <div style="position:relative;width:100%;height:170px;">
+          <canvas id="yieldChart"></canvas>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:8px;">Spread (10y–2y): +52 bps · as of Apr 2, 2026</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">CPI inflation trend</div>
+        <div style="position:relative;width:100%;height:210px;">
+          <canvas id="cpiChart"></canvas>
+        </div>
+        <div style="display:flex;gap:14px;margin-top:10px;font-size:11px;color:var(--text3);">
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:3px;background:#f05252;display:inline-block;border-radius:2px;"></span>CPI YoY</span>
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:3px;background:#4a9eff;display:inline-block;border-radius:2px;"></span>Core CPI</span>
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:3px;background:#5a6070;border-top:2px dashed #5a6070;display:inline-block;"></span>Fed target 2%</span>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:6px;">Mar 2026 CPI due April 10 · Source: BLS</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Labor market</div>
+      <div class="grid-4" style="margin-bottom:14px;">
+        <div class="metric-card">
+          <div class="metric-label">Unemployment</div>
+          <div class="metric-value" style="font-size:18px;">4.3%</div>
+          <div class="metric-sub">Down from 4.4% in Feb</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Nonfarm payrolls</div>
+          <div class="metric-value up" style="font-size:18px;">+178K</div>
+          <div class="metric-sub">Beat est. of 59K</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Participation rate</div>
+          <div class="metric-value" style="font-size:18px;">61.9%</div>
+          <div class="metric-sub">Lowest since fall 2021</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">U-6 (broad)</div>
+          <div class="metric-value" style="font-size:18px;">8.0%</div>
+          <div class="metric-sub">Incl. underemployed</div>
+        </div>
+      </div>
+      <div style="position:relative;width:100%;height:140px;">
+        <canvas id="unemployChart"></canvas>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px;">Source: BLS Employment Situation — April 3, 2026</div>
+    </div>
+  </div>
+
+  <!-- SECTORS -->
+  <div id="tab-sectors" class="panel">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="section-title">Sector heat map — Q1 2026 performance</div>
+      <div class="heatmap-grid" id="heatmap"></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:12px;">Q1 2026 total returns · Source: S&P Dow Jones Indices, March 31, 2026</div>
+    </div>
+    <div class="card">
+      <div class="section-title">Q1 2026 sector returns</div>
+      <div style="position:relative;width:100%;height:340px;">
+        <canvas id="sectorBar"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- EARNINGS -->
+  <div id="tab-earnings" class="panel">
+    <div class="grid-4" style="margin-bottom:16px;">
+      <div class="metric-card">
+        <div class="metric-label">Q1 2026 EPS growth est.</div>
+        <div class="metric-value up" style="font-size:18px;">+13.2%</div>
+        <div class="metric-sub">6th straight double-digit quarter</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Forward P/E (12-mo)</div>
+        <div class="metric-value" style="font-size:18px;">19.8×</div>
+        <div class="metric-sub">Below 5-yr avg 19.9×</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Revenue growth est.</div>
+        <div class="metric-value up" style="font-size:18px;">+9.7%</div>
+        <div class="metric-sub">Highest since Q3 2022</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">CY 2026 EPS growth</div>
+        <div class="metric-value up" style="font-size:18px;">+17.4%</div>
+        <div class="metric-sub">Full year analyst est.</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+      <div class="card">
+        <div class="section-title">Upcoming earnings — April 2026</div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">JPMorgan Chase <span style="font-size:11px;font-weight:400;color:var(--text3);">JPM</span></div>
+            <div class="row-sub">Financials · EPS est. $5.32–$5.50</div>
+          </div>
+          <span class="pill pill-blue">Apr 14</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">Bank of America <span style="font-size:11px;font-weight:400;color:var(--text3);">BAC</span></div>
+            <div class="row-sub">Financials · Credit quality signal</div>
+          </div>
+          <span class="pill pill-blue">Apr 15</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">Goldman Sachs <span style="font-size:11px;font-weight:400;color:var(--text3);">GS</span></div>
+            <div class="row-sub">Financials · Capital markets</div>
+          </div>
+          <span class="pill pill-blue">Mid-Apr</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">CPI March 2026</div>
+            <div class="row-sub">Economic release · BLS</div>
+          </div>
+          <span class="pill pill-amber">Apr 10</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">FOMC Meeting</div>
+            <div class="row-sub">Fed rate decision · On hold expected</div>
+          </div>
+          <span class="pill pill-purple">Apr 28–29</span>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:10px;">Source: FactSet, Goldman Sachs · Apr 2026</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Q1 2026 EPS guidance breakdown</div>
+        <div class="row">
+          <div class="row-label">Positive EPS guidance issued</div>
+          <span class="pill pill-green">59 cos.</span>
+        </div>
+        <div class="row">
+          <div class="row-label">Negative EPS guidance issued</div>
+          <span class="pill pill-red">51 cos.</span>
+        </div>
+        <div class="row">
+          <div class="row-label">Largest EPS est. increase</div>
+          <span class="pill pill-green">Energy +8.6%</span>
+        </div>
+        <div class="row">
+          <div class="row-label">2nd largest EPS increase</div>
+          <span class="pill pill-green">Info Tech +8.0%</span>
+        </div>
+        <div class="row">
+          <div class="row-label">EPS declining sectors</div>
+          <span class="pill pill-red">Health Care</span>
+        </div>
+        <div class="row">
+          <div class="row-label">Net profit margin est.</div>
+          <span class="pill pill-blue">13.2%</span>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:10px;">Source: FactSet Earnings Insight — Apr 2, 2026</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Q1 2026 sector EPS growth expectations</div>
+      <div style="position:relative;width:100%;height:260px;">
+        <canvas id="epsGrowth"></canvas>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px;">Source: FactSet Earnings Insight — April 2, 2026</div>
+    </div>
+  </div>
+
+  <!-- MOVERS -->
+  <div id="tab-movers" class="panel">
+    <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+      <div class="card">
+        <div class="section-title" style="color:var(--green);">Top performers — Q1 2026</div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">Sandisk <span style="font-size:11px;font-weight:400;color:var(--text3);">SNDK</span></div>
+            <div class="row-sub">Technology · Storage chips</div>
+          </div>
+          <span class="pill pill-green">+167.7%</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">LyondellBasell <span style="font-size:11px;font-weight:400;color:var(--text3);">LYB</span></div>
+            <div class="row-sub">Materials · Chemicals</div>
+          </div>
+          <span class="pill pill-green">+88.3%</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">Ciena <span style="font-size:11px;font-weight:400;color:var(--text3);">CIEN</span></div>
+            <div class="row-sub">Technology · Networking</div>
+          </div>
+          <span class="pill pill-green">Top Q1</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">Micron Technology <span style="font-size:11px;font-weight:400;color:var(--text3);">MU</span></div>
+            <div class="row-sub">Technology · HBM / AI chips</div>
+          </div>
+          <span class="pill pill-green">+700% EPS</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">Energy sector (broad)</div>
+            <div class="row-sub">Q1 standout · all market caps</div>
+          </div>
+          <span class="pill pill-green">Best sector</span>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:10px;">Source: Morningstar, S&P DJI — Q1 2026</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="color:var(--red);">Underperformers — Q1 2026</div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">MongoDB <span style="font-size:11px;font-weight:400;color:var(--text3);">MDB</span></div>
+            <div class="row-sub">Technology · Database</div>
+          </div>
+          <span class="pill pill-red">-41.7%</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">Reddit <span style="font-size:11px;font-weight:400;color:var(--text3);">RDDT</span></div>
+            <div class="row-sub">Communication Services</div>
+          </div>
+          <span class="pill pill-red">-41.4%</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">Financials sector</div>
+            <div class="row-sub">Q1 sector laggard</div>
+          </div>
+          <span class="pill pill-red">Worst sector</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">Comm. Services (broad)</div>
+            <div class="row-sub">Big tech drag</div>
+          </div>
+          <span class="pill pill-red">Declined Q1</span>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" style="font-weight:500;">Consumer Discretionary</div>
+            <div class="row-sub">Rate sensitivity, tariff risk</div>
+          </div>
+          <span class="pill pill-red">Declined Q1</span>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:10px;">Source: Morningstar, S&P DJI — Q1 2026</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Q1 2026 market summary</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.8;">
+        The S&P 500 Large-Mid Cap Index fell <strong style="color:var(--text);">–4.48%</strong> in Q1 2026. Energy was the standout sector across all market caps, boosted by oil price pressures from the Iran conflict. The big-tech cohort — Communication Services, Technology, and Consumer Discretionary — all declined. Bank earnings season (JPM, BAC reporting mid-April) are viewed as the key near-term catalyst. Goldman Sachs projects <strong style="color:var(--text);">+12% S&P 500 EPS growth</strong> for 2026 with a year-end target of <strong style="color:var(--text);">7,600</strong>. Market expects the Fed to stay on hold through most of 2026, with a 77.5% probability of no change through year-end per CME FedWatch.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  Data sourced from BLS, Federal Reserve, S&P Dow Jones Indices, FactSet, Morningstar · Last updated April 6, 2026 · For informational purposes only, not investment advice.
+</div>
+
+<script>
+function sw(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  el.classList.add('active');
+}
+
+const gridColor = 'rgba(255,255,255,0.06)';
+const tickColor = '#5a6070';
+
+// Yield curve chart
+new Chart(document.getElementById('yieldChart'), {
+  type: 'line',
+  data: {
+    labels: ['1M','3M','6M','1Y','2Y','5Y','10Y','30Y'],
+    datasets: [
+      { label: 'Current', data: [4.32,4.35,4.30,4.20,3.79,3.90,4.31,4.88], borderColor: '#4a9eff', backgroundColor: 'rgba(74,158,255,0.06)', fill: true, tension: .4, pointRadius: 3, borderWidth: 2 },
+      { label: '6mo ago', data: [4.60,4.65,4.62,4.50,4.15,4.10,4.20,4.45], borderColor: '#3a4055', backgroundColor: 'transparent', tension: .4, pointRadius: 2, borderWidth: 1.5, borderDash: [4,3] }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 }, color: tickColor } },
+      y: { grid: { color: gridColor }, ticks: { font: { size: 11 }, color: tickColor, callback: v => v.toFixed(2) + '%' } }
+    }
+  }
+});
+
+// CPI chart
+new Chart(document.getElementById('cpiChart'), {
+  type: 'line',
+  data: {
+    labels: ['Mar25','Apr','May','Jun','Jul','Aug','Sep','Nov','Dec','Jan26','Feb26'],
+    datasets: [
+      { label: 'CPI YoY', data: [2.4,2.3,2.4,2.7,2.9,2.5,2.4,2.7,2.6,2.4,2.4], borderColor: '#f05252', backgroundColor: 'rgba(240,82,82,0.06)', fill: true, tension: .4, pointRadius: 3, borderWidth: 2 },
+      { label: 'Core CPI', data: [2.8,2.8,2.7,2.9,3.0,2.7,2.6,2.7,2.6,2.6,2.5], borderColor: '#4a9eff', backgroundColor: 'transparent', tension: .4, pointRadius: 3, borderWidth: 2 },
+      { label: 'Fed Target', data: [2,2,2,2,2,2,2,2,2,2,2], borderColor: '#3a4055', backgroundColor: 'transparent', borderWidth: 1, borderDash: [4,4], pointRadius: 0 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 }, color: tickColor, maxRotation: 45 } },
+      y: { grid: { color: gridColor }, min: 1.5, max: 3.5, ticks: { font: { size: 11 }, color: tickColor, callback: v => v.toFixed(1) + '%' } }
+    }
+  }
+});
+
+// Unemployment chart
+new Chart(document.getElementById('unemployChart'), {
+  type: 'line',
+  data: {
+    labels: ['Mar24','Jun24','Sep24','Dec24','Mar25','Jun25','Sep25','Dec25','Jan26','Feb26','Mar26'],
+    datasets: [{
+      label: 'Unemployment Rate',
+      data: [3.8,4.0,4.2,4.2,4.2,4.1,4.1,4.2,4.3,4.4,4.3],
+      borderColor: '#a78bfa', backgroundColor: 'rgba(167,139,250,0.07)', fill: true, tension: .4, pointRadius: 3, borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 }, color: tickColor, maxRotation: 45, autoSkip: true } },
+      y: { grid: { color: gridColor }, min: 3.5, max: 5.0, ticks: { font: { size: 11 }, color: tickColor, callback: v => v.toFixed(1) + '%' } }
+    }
+  }
+});
+
+// Sector heatmap
+const sectors = [
+  { name: 'Energy', q1: 8.2 },
+  { name: 'Utilities', q1: 4.1 },
+  { name: 'Consumer Staples', q1: 2.8 },
+  { name: 'Materials', q1: 1.2 },
+  { name: 'Real Estate', q1: -0.4 },
+  { name: 'Industrials', q1: -1.1 },
+  { name: 'Health Care', q1: -2.3 },
+  { name: 'Financials', q1: -3.1 },
+  { name: 'Info Tech', q1: -3.8 },
+  { name: 'Comm. Services', q1: -4.2 },
+  { name: 'Cons. Disc.', q1: -4.9 },
+];
+
+function getHeatColor(v) {
+  if (v >= 6)  return { bg:'rgba(34,201,126,0.22)', color:'#22c97e', border:'rgba(34,201,126,0.3)' };
+  if (v >= 3)  return { bg:'rgba(34,201,126,0.13)', color:'#22c97e', border:'rgba(34,201,126,0.2)' };
+  if (v >= 0)  return { bg:'rgba(34,201,126,0.06)', color:'#86efbd', border:'rgba(34,201,126,0.1)' };
+  if (v >= -2) return { bg:'rgba(240,82,82,0.06)', color:'#f8a9a9', border:'rgba(240,82,82,0.1)' };
+  if (v >= -4) return { bg:'rgba(240,82,82,0.13)', color:'#f05252', border:'rgba(240,82,82,0.2)' };
+  return { bg:'rgba(240,82,82,0.22)', color:'#f05252', border:'rgba(240,82,82,0.3)' };
+}
+
+const hm = document.getElementById('heatmap');
+sectors.forEach(s => {
+  const c = getHeatColor(s.q1);
+  const cell = document.createElement('div');
+  cell.className = 'heat-cell';
+  cell.style.background = c.bg;
+  cell.style.borderColor = c.border;
+  cell.innerHTML = `<div class="heat-label" style="color:${c.color};">${s.name}</div><div class="heat-val" style="color:${c.color};">${s.q1 > 0 ? '+' : ''}${s.q1.toFixed(1)}%</div>`;
+  hm.appendChild(cell);
+});
+
+// Sector bar chart
+new Chart(document.getElementById('sectorBar'), {
+  type: 'bar',
+  data: {
+    labels: sectors.map(s => s.name),
+    datasets: [{
+      data: sectors.map(s => s.q1),
+      backgroundColor: sectors.map(s => s.q1 >= 0 ? 'rgba(34,201,126,0.7)' : 'rgba(240,82,82,0.7)'),
+      borderRadius: 4
+    }]
+  },
+  options: {
+    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 }, callback: v => v + '%' } },
+      y: { grid: { display: false }, ticks: { color: tickColor, font: { size: 12 } } }
+    }
+  }
+});
+
+// EPS growth chart
+const epsData = [
+  { s: 'Info Tech', v: 22 }, { s: 'Materials', v: 18 }, { s: 'Financials', v: 15 },
+  { s: 'Energy', v: 14 }, { s: 'Industrials', v: 12 }, { s: 'Real Estate', v: 10 },
+  { s: 'Utilities', v: 8 }, { s: 'Comm. Svcs', v: 7 }, { s: 'Cons. Disc.', v: 5 },
+  { s: 'Cons. Stap.', v: 4 }, { s: 'Health Care', v: -3 }
+];
+new Chart(document.getElementById('epsGrowth'), {
+  type: 'bar',
+  data: {
+    labels: epsData.map(d => d.s),
+    datasets: [{
+      data: epsData.map(d => d.v),
+      backgroundColor: epsData.map(d => d.v >= 0 ? 'rgba(74,158,255,0.7)' : 'rgba(240,82,82,0.7)'),
+      borderRadius: 3
+    }]
+  },
+  options: {
+    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 }, callback: v => v + '%' } },
+      y: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } }
+    }
+  }
+});
+</script>
+</body>
+</html>
